@@ -685,8 +685,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1
 #panel h1{font-size:16px;margin:0}#panel .sub{color:var(--muted);font-size:12.5px;margin:2px 0 12px}
 label.lb{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
 select,input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:transparent;color:var(--ink);padding:8px 6px;font:inherit;cursor:pointer}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:8px 4px;font:inherit;font-size:13px;line-height:1.2;cursor:pointer}
 .seg button.on{background:var(--acc);color:#fff;font-weight:600}
 .sum{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--bg);font-size:13px}
 .legend{margin-top:8px}.legend div{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}
@@ -724,7 +724,7 @@ input[type=range]{width:100%}
   <label class="lb" for="layer">Capa</label>
   <select id="layer"></select>
   <label class="lb">Mostra</label>
-  <div class="seg" id="mode"><button data-m="26" class="on">Resultat 2026</button><button data-m="d">Canvi vs 2023</button></div>
+  <div class="seg" id="mode"><button data-m="26" class="on">Resultat 2026</button><button data-m="23">Resultat 2023</button><button data-m="d">Canvi vs 2023</button></div>
   <div class="sum" id="sum"></div>
   <div class="legend" id="legend"></div>
   <label class="lb" for="q">Cerca</label>
@@ -734,7 +734,7 @@ input[type=range]{width:100%}
   <select id="base"><option value="topografic-gris">Topogràfic gris (ICGC)</option><option value="estandard">Estàndard (ICGC)</option><option value="orto-hibrida">Ortofoto amb carrers (ICGC)</option></select>
   <div class="row"><span>Opacitat</span><input id="op" type="range" min="0.2" max="1" step="0.05" value="0.75"></div>
   <div class="row"><input id="lbls" type="checkbox" checked><label for="lbls">Mostra els codis de secció</label></div>
-  <div class="note">Percentatges sobre vots vàlids (candidatures + blancs). 2026: recompte per mesa de l'acta municipal, agregat per secció. 2023: resultats per secció. Front Ampli–Comuns es compara amb Sumar 2023.<br>La secció 6-1 inclou l'antiga 6-3, que el 2026 ja no existeix. Seccionat de referència: 2024.</div>
+  <div class="note">Percentatges sobre vots vàlids (candidatures + blancs). 2026: recompte per mesa de l'acta municipal, agregat per secció. 2023: resultats per secció, amb totes les candidatures a la vista «Resultat 2023». Front Ampli–Comuns es compara amb Sumar 2023.<br>La secció 6-1 inclou l'antiga 6-3, que el 2026 ja no existeix. Seccionat de referència: 2024.</div>
 </div>
 <button id="toggle">Capes</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -749,6 +749,24 @@ const LAYERS=[
  {k:'FA',n:'Front Ampli–Comuns (2023: Sumar)',c:'#a3195b'},
  {k:'JUNTS',n:'Junts',c:'#13a89e'},
 ];
+const LAYERS23=[
+ {k:'part',n:'Participació',c:'#4b4f9c'},
+ {k:'PSC',n:'PSC',c:'#d7261e'},
+ {k:'SUMAR',n:'Sumar',c:'#d81b60'},
+ {k:'PP',n:'PP',c:'#1d6fbf'},
+ {k:'VOX',n:'Vox',c:'#4fa82a'},
+ {k:'ERC',n:'ERC',c:'#e8a317'},
+ {k:'JUNTS',n:'Junts',c:'#13a89e'},
+ {k:'PACMA',n:'PACMA',c:'#5f8f3a'},
+ {k:'CUP',n:'CUP',c:'#c9a400'},
+ {k:'FO',n:'Frente Obrero',c:'#9b1c1c'},
+ {k:'PDECAT',n:'PDeCAT',c:'#1f3d7a'},
+ {k:'PCTC',n:'PCTC',c:'#b30000'},
+ {k:'RC',n:'Recortes Cero',c:'#7a5c99'},
+];
+const curL=()=>state.mode==='23'?LAYERS23:LAYERS;
+function fillLayers(){const ls=document.getElementById('layer');ls.innerHTML='';curL().forEach(l=>{const o=document.createElement('option');o.value=l.k;o.textContent=l.n;ls.appendChild(o)});
+  if(!curL().some(l=>l.k===state.layer))state.layer=state.mode==='23'&&state.layer==='FA'?'SUMAR':state.layer==='SUMAR'?'FA':'PSC';ls.value=state.layer;}
 const PARTIES=[['PSC','PSC'],['ERC','ERC'],['PP','PP'],['VOX','Vox'],['FA','FA–Comuns*'],['JUNTS','Junts']];
 const fmt=(x,d=1)=>x.toLocaleString('ca-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fint=x=>x.toLocaleString('ca-ES');
@@ -788,9 +806,9 @@ function start(d){
   DATA=d;document.getElementById('lock').hidden=true;document.getElementById('panel').hidden=false;
   map=L.map('map',{zoomControl:true,preferCanvas:false}).setView([41.43,2.22],14);
   setBase('topografic-gris');
-  const ls=document.getElementById('layer');LAYERS.forEach(l=>{const o=document.createElement('option');o.value=l.k;o.textContent=l.n;ls.appendChild(o)});ls.value=state.layer;
+  const ls=document.getElementById('layer');fillLayers();
   ls.onchange=()=>{state.layer=ls.value;redraw()};
-  document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));redraw()});
+  document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));fillLayers();redraw();if(map._popup&&map._popup.isOpen()&&sel)openPop(sel.feature,sel,map._popup.getLatLng())});
   document.getElementById('base').onchange=e=>setBase(e.target.value);
   document.getElementById('op').oninput=()=>geo.setStyle(style);
   document.getElementById('lbls').onchange=()=>map.fire('zoomend');
@@ -809,13 +827,14 @@ function start(d){
 function setBase(n){if(baseLayer)baseLayer.remove();
   baseLayer=L.tileLayer('https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/'+n+'/MON3857NW/{z}/{x}/{y}.png',{maxZoom:20,attribution:'Mapa base © <a href="https://www.icgc.cat">ICGC</a> · Dades: acta per mesa 29N 2026; resultats 23J 2023'}).addTo(map);}
 function val(p){const k=state.layer;
-  if(k==='part')return state.mode==='26'?p.part26:p.part_d;
+  if(k==='part')return state.mode==='26'?p.part26:state.mode==='23'?p.part23:p.part_d;
+  if(state.mode==='23')return p.r23[k][1];
   return state.mode==='26'?p[k+'_26']:p[k+'_d'];}
 let BR=[],COLS=[];
 function classes(){
-  const L_=LAYERS.find(l=>l.k===state.layer),vals=DATA.features.map(f=>val(f.properties));
+  const L_=curL().find(l=>l.k===state.layer),vals=DATA.features.map(f=>val(f.properties));
   BR=quint(vals);const n=BR.length+1;
-  if(state.mode==='26'){COLS=[...Array(n)].map((_,i)=>mix(L_.c,n===1?1:0.18+i*(1.25-0.18)/(n-1)));}
+  if(state.mode!=='d'){COLS=[...Array(n)].map((_,i)=>mix(L_.c,n===1?1:0.18+i*(1.25-0.18)/(n-1)));}
   else{const mn=Math.min(...vals),mx=Math.max(...vals),m=Math.max(Math.abs(mn),Math.abs(mx))||1;
     const edges=[mn,...BR,mx];COLS=[];
     for(let i=0;i<n;i++){const mid=(edges[i]+edges[i+1])/2,t=Math.min(1.25,0.2+Math.abs(mid)/m*1.05);COLS.push(edges[i]<0&&edges[i+1]>0&&Math.abs(mid)<m*0.15?'#e9e6e1':mid<0?mix('#c0392b',t):mix('#1a7f5a',t));}}
@@ -825,17 +844,25 @@ function style(f){const op=+document.getElementById('op').value;
   return {fillColor:colorFor(val(f.properties)),fillOpacity:op,color:'#ffffff',weight:1.2,opacity:.9};}
 function redraw(){classes();geo.setStyle(style);if(sel)sel.setStyle({weight:3,color:'#111'});legend();summary();}
 function legend(){const vals=DATA.features.map(f=>val(f.properties)),mn=Math.min(...vals),mx=Math.max(...vals);
-  const e=[mn,...BR,mx],u=state.mode==='26'?' %':' p.';let h='';
+  const e=[mn,...BR,mx],u=state.mode!=='d'?' %':' p.';let h='';
   for(let i=0;i<COLS.length;i++){const a=e[i],b=e[i+1];
-    const t=state.mode==='26'?`${fmt(a)} – ${fmt(b)}${u}`:`${sg(a)} a ${sg(b)}${u}`;
+    const dd=mx<2?2:1,t=state.mode!=='d'?`${fmt(a,dd)} – ${fmt(b,dd)}${u}`:`${sg(a)} a ${sg(b)}${u}`;
     h+=`<div><i style="background:${COLS[i]}"></i>${t}</div>`}
   document.getElementById('legend').innerHTML=h+(state.mode==='d'?'<div style="color:var(--muted);font-size:12px">Punts percentuals: vermell, baixa; verd, puja.</div>':'');}
 function summary(){const T=DATA.totals,k=state.layer;let h;
-  if(k==='part'){const a=100*T.vt26/T.c26,b=100*T.vt23/T.c23;h=`<b>Participació a Sant Adrià:</b> ${fmt(a)} % (2023: ${fmt(b)} %, ${sg(a-b)} p.)`;}
+  if(state.mode==='23'){const n=curL().find(l=>l.k===k).n;
+    h=k==='part'?`<b>Participació a Sant Adrià el 2023:</b> ${fmt(100*T.vt23/T.c23)} % · ${fint(T.vt23)} votants`:`<b>${n} a Sant Adrià el 2023:</b> ${fmt(T.r23[k][1])} % · ${fint(T.r23[k][0])} vots`;}
+  else if(k==='part'){const a=100*T.vt26/T.c26,b=100*T.vt23/T.c23;h=`<b>Participació a Sant Adrià:</b> ${fmt(a)} % (2023: ${fmt(b)} %, ${sg(a-b)} p.)`;}
   else{const n=LAYERS.find(l=>l.k===k).n;h=`<b>${n} a Sant Adrià:</b> ${fmt(T[k+'_26'])} % · ${fint(T[k+'_v26'])} vots<br>2023${k==='FA'?' (Sumar)':''}: ${fmt(T[k+'_23'])} % · ${fint(T[k+'_v23'])} vots · <b class="${T[k+'_26']-T[k+'_23']<0?'neg':'pos'}" style="color:var(--${T[k+'_26']-T[k+'_23']<0?'neg':'pos'})">${sg(T[k+'_26']-T[k+'_23'])} p.</b>`;}
   document.getElementById('sum').innerHTML=h;}
 function openPop(f,l,ll){const p=f.properties;
   if(sel&&sel!==l)geo.resetStyle(sel);sel=l;l.setStyle({weight:3,color:'#111'});
+  if(state.mode==='23'){let r='';
+    for(const x of LAYERS23){if(x.k==='part')continue;const v=p.r23[x.k];r+=`<tr class="${state.layer===x.k?'sel':''}"><td>${x.n}</td><td>${fint(v[0])}</td><td>${fmt(v[1])}</td></tr>`;}
+    r+=`<tr class="${state.layer==='part'?'sel':''}"><td>Participació</td><td>${fint(p.vt23)}</td><td>${fmt(p.part23)}</td></tr>`;
+    const h=`<div class="pp"><h3>Secció ${p.id} · 23J 2023</h3><div class="b">${p.barri} (districte ${p.d})</div>${p.nota?`<div class="n">${p.nota}</div>`:''}
+    <table><tr><th></th><th>Vots</th><th>%</th></tr>${r}</table><div class="foot">Cens 2023: ${fint(p.c23)} · Vàlids: ${fint(p.va23)}.</div></div>`;
+    L.popup({maxWidth:360}).setLatLng(ll||l.getBounds().getCenter()).setContent(h).openOn(map);return;}
   let rows='';
   for(const [k,n] of PARTIES){const d=p[k+'_d'];
     rows+=`<tr class="${state.layer===k?'sel':''}"><td>${n}</td><td>${fmt(p[k+'_23'])}</td><td>${fmt(p[k+'_26'])}</td><td class="${d<0?'neg':'pos'}">${sg(d)}</td><td>${fint(p[k+'_v26'])}</td></tr>`;}
